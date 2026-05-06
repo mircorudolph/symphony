@@ -1,0 +1,20 @@
+services:
+  worker:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: symphony-linux-worker
+    ports:
+      - "${SYMPHONY_DOCKER_WORKER_PORT}:22"
+    environment:
+      SOURCE_REPO_URL: "${SOURCE_REPO_URL}"
+    volumes:
+      - ${SYMPHONY_DOCKER_AUTHORIZED_KEY}:/run/symphony/ssh/authorized_key.pub:ro
+      - ${SYMPHONY_DOCKER_AUTH_JSON}:/root/.codex/auth.json:ro
+      - ${SYMPHONY_DOCKER_GH_HOSTS_FILE}:/run/symphony/gh_hosts.yml:ro
+      - ${SYMPHONY_DOCKER_GITCONFIG}:/run/symphony/gitconfig:ro
+      - ${SYMPHONY_DOCKER_GITHUB_TOKEN_FILE}:/run/symphony/github_token:ro
+      - symphony_linux_worker_workspaces:/workspaces
+
+volumes:
+  symphony_linux_worker_workspaces:
