@@ -1,7 +1,7 @@
 #!/usr/bin/env sh
 set -eu
 
-ROOT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+ROOT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 ELIXIR_DIR="$ROOT_DIR/elixir"
 GIT_BASH_BIN="/c/Program Files/Git/bin"
 GIT_BASH_USR_BIN="/c/Program Files/Git/usr/bin"

@@ -1,7 +1,7 @@
 #!/usr/bin/env sh
 set -eu
 
-ROOT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+ROOT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 STATE_DIR="$ROOT_DIR/.symphony-docker/linux-worker"
 SSH_CONFIG_PATH="$STATE_DIR/ssh_config"
 WORKFLOW_PATH="$ROOT_DIR/elixir/WORKFLOW.docker-worker.md"
@@ -16,7 +16,7 @@ fi
 
 if [ ! -f "$SSH_CONFIG_PATH" ]; then
   echo "SSH config not found: $SSH_CONFIG_PATH" >&2
-  echo "Run ./start-linux-worker.sh first." >&2
+  echo "Run ./scripts/start-linux-worker.sh first." >&2
   exit 1
 fi
 
@@ -27,4 +27,4 @@ fi
 
 export SYMPHONY_SSH_CONFIG=$(cygpath -m "$SSH_CONFIG_PATH")
 
-exec "$ROOT_DIR/run-local-symphony.sh" "$WORKFLOW_PATH"
+exec "$ROOT_DIR/scripts/run-local-symphony.sh" "$WORKFLOW_PATH"

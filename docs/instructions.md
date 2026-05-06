@@ -54,11 +54,19 @@ We tried ACL repair hooks on Windows. They were only partial workarounds. The ro
 Top level:
 
 - `.gitignore`
-- `run-local-symphony.sh`
-- `run-symphony-linux-worker.sh`
-- `start-linux-worker.sh`
-- `stop-linux-worker.sh`
-- `instructions.md`
+- `.env.example`
+
+Docs:
+
+- `docs/instructions.md`
+- `docs/architecture.md`
+
+Scripts:
+
+- `scripts/run-local-symphony.sh`
+- `scripts/run-symphony-linux-worker.sh`
+- `scripts/start-linux-worker.sh`
+- `scripts/stop-linux-worker.sh`
 
 Docker worker bundle:
 
@@ -69,8 +77,10 @@ Docker worker bundle:
 
 Workflows:
 
+- `elixir/WORKFLOW.md`
+  - upstream sample from the repo, kept unchanged as reference
 - `elixir/WORKFLOW.local.md`
-  - older Windows-local worker path
+  - older Windows-local worker path, kept only as a fallback/debug reference
 - `elixir/WORKFLOW.docker-worker.md`
   - recommended Windows host + Linux Docker worker path
 
@@ -339,7 +349,7 @@ This is required because the safer workspace sandbox allowed file edits but stil
 
 ## 13. How the helper scripts work
 
-### `start-linux-worker.sh`
+### `scripts/start-linux-worker.sh`
 
 This script:
 
@@ -352,7 +362,7 @@ This script:
 - generates an SSH config file for Symphony
 - verifies worker-side GitHub auth up front
 
-### `run-symphony-linux-worker.sh`
+### `scripts/run-symphony-linux-worker.sh`
 
 This script:
 
@@ -360,12 +370,20 @@ This script:
 - points Symphony at the generated SSH config using `SYMPHONY_SSH_CONFIG`
 - starts Symphony with `elixir/WORKFLOW.docker-worker.md`
 
-### `stop-linux-worker.sh`
+### `scripts/stop-linux-worker.sh`
 
 This script:
 
 - stops the Docker worker container
 - safely handles older saved compose env files by backfilling missing token-path vars
+
+### `scripts/run-local-symphony.sh`
+
+This is the base launcher that:
+
+- loads the repo-root `.env`
+- fixes `PATH` so Git Bash wins over the WSL launcher on Windows
+- runs the Elixir app with `mise exec -- escript`
 
 ## 14. Exact commands to run from Git Bash
 
@@ -375,13 +393,13 @@ Start the worker:
 
 ```bash
 cd /c/Users/<you>/Projects/<path>/symphony
-./start-linux-worker.sh
+./scripts/start-linux-worker.sh
 ```
 
 Start Symphony:
 
 ```bash
-./run-symphony-linux-worker.sh
+./scripts/run-symphony-linux-worker.sh
 ```
 
 Open the dashboard:
@@ -393,7 +411,7 @@ http://127.0.0.1:4000/
 When finished:
 
 ```bash
-./stop-linux-worker.sh
+./scripts/stop-linux-worker.sh
 ```
 
 ## 15. End-to-end local task flow
@@ -458,7 +476,7 @@ agent exited: :epipe
 
 Fix:
 
-- force Git Bash directories to the front of `PATH` in `run-local-symphony.sh`
+- force Git Bash directories to the front of `PATH` in `scripts/run-local-symphony.sh`
 
 ### Old Codex CLI
 
@@ -535,7 +553,7 @@ Root causes we hit:
 
 Fixes:
 
-- `start-linux-worker.sh` now loads `.env` and passes `SOURCE_REPO_URL` into the container
+- `scripts/start-linux-worker.sh` now loads `.env` and passes `SOURCE_REPO_URL` into the container
 - the worker entrypoint exports `SOURCE_REPO_URL` to SSH login shells
 - `before_run` now self-heals a non-repo workspace by clearing it and recloning
 
@@ -576,7 +594,7 @@ Fix:
 
 - set a valid `GITHUB_TOKEN` in `.env`
 - restart the worker
-- `start-linux-worker.sh` now fails early if worker-side GitHub auth is invalid
+- `scripts/start-linux-worker.sh` now fails early if worker-side GitHub auth is invalid
 
 ### Worktree writable but `.git` read-only
 
@@ -608,7 +626,7 @@ Root cause:
 
 Fix:
 
-- `stop-linux-worker.sh` now backfills the token-file path into a temporary env file before running `docker compose down`
+- `scripts/stop-linux-worker.sh` now backfills the token-file path into a temporary env file before running `docker compose down`
 
 ### Rate-limit messages
 
@@ -635,7 +653,29 @@ Be careful with `Rework`:
 - the sample workflow semantics are closer to “new attempt” than “resume where we left off”
 - if you want to preserve the current workspace and continue, `In Progress` is usually the safer state
 
-## 19. Production-ready recommendation
+## 19. Which workflows do we actually need?
+
+For the current working setup, you only **need**:
+
+- `elixir/WORKFLOW.docker-worker.md`
+
+The other two exist for different reasons:
+
+- `elixir/WORKFLOW.md`
+  - upstream sample
+  - keep it unchanged as a reference and because it is part of the original repo
+- `elixir/WORKFLOW.local.md`
+  - older Windows-local worker path
+  - no longer recommended
+  - keep only if you want a fallback/debug reference
+
+So:
+
+- for daily use with this setup: use only `WORKFLOW.docker-worker.md`
+- for safety and repo hygiene: keep the upstream sample untouched
+- optionally keep `WORKFLOW.local.md` as a fallback, but you do not need it operationally anymore
+
+## 20. Production-ready recommendation
 
 For team use, do **not** base the production setup on personal laptops, personal API keys, or personal Codex/GitHub sessions.
 
@@ -655,7 +695,7 @@ Symphony already speaks in terms of SSH workers, so the cleanest Kubernetes mapp
   - run as a `Deployment`
   - 1 replica to avoid split-brain polling/claiming unless you build explicit leader election around it
 - `Worker pool`
-  - run as a `StatefulSet` or small set of stable worker pods
+  - run as a `StatefulSet` or a small set of stable worker pods
   - each worker pod runs:
     - `sshd`
     - Codex CLI
@@ -800,7 +840,7 @@ Not:
 - personal GitHub tokens
 - personal Codex logins
 
-## 20. Files you may need to edit
+## 21. Files you may need to edit
 
 ### `.env`
 
@@ -821,14 +861,14 @@ Update if needed:
 - `worker.max_concurrent_agents_per_host`
 - `codex.command` model selection
 
-## 21. Short command checklist
+## 22. Short command checklist
 
 For teammates who just want the commands:
 
 ```bash
 cd /c/Users/<you>/Projects/<path>/symphony
-./start-linux-worker.sh
-./run-symphony-linux-worker.sh
+./scripts/start-linux-worker.sh
+./scripts/run-symphony-linux-worker.sh
 ```
 
 Then:
@@ -839,5 +879,5 @@ Then:
 When done:
 
 ```bash
-./stop-linux-worker.sh
+./scripts/stop-linux-worker.sh
 ```

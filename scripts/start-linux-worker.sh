@@ -1,7 +1,7 @@
 #!/usr/bin/env sh
 set -eu
 
-ROOT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+ROOT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 STATE_DIR="$ROOT_DIR/.symphony-docker/linux-worker"
 WORKER_DIR="$ROOT_DIR/docker/linux-worker"
 ENV_FILE="${SYMPHONY_ENV_FILE:-$ROOT_DIR/.env}"
